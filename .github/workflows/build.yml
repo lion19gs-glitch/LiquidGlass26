@@ -73,7 +73,9 @@ jobs:
 
       - name: Build package
         run: |
-          make package FINALPACKAGE=1
+          make package FINALPACKAGE=1 \
+            ADDITIONAL_CFLAGS="-fno-modules -Wno-deprecated-module-dot-map" \
+            ADDITIONAL_OBJCFLAGS="-fno-modules -Wno-deprecated-module-dot-map"
 
       - name: Upload DEB artifact
         uses: actions/upload-artifact@v4
