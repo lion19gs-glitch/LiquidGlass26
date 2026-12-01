@@ -14,7 +14,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang lld make dpkg git perl curl tar xz-utils zstd
+          sudo apt-get install -y build-essential clang lld make dpkg git perl curl tar xz-utils zstd jq
 
       - name: Setup Theos, Toolchain and iOS SDK
         run: |
@@ -22,20 +22,31 @@ jobs:
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
           mkdir -p $HOME/theos/sdks $HOME/theos/toolchain
 
-          TOOLCHAIN_URL=$(curl -s https://api.github.com/repos/theos/toolchain/releases/latest \
-            | grep -oE '"browser_download_url": *"[^"]*linux[^"]*\.(tar\.(xz|zst|gz)|tgz)"' \
-            | head -n 1 \
-            | cut -d'"' -f4)
-          echo "Downloading toolchain: $TOOLCHAIN_URL"
-          curl -L "$TOOLCHAIN_URL" -o /tmp/toolchain.pkg
+          TOOLCHAIN_URL=$(curl -sL https://api.github.com/repos/theos/toolchain/releases \
+            | jq -r '.[].assets[].browser_download_url' \
+            | grep -iE 'linux|x86_64' \
+            | grep -iE '\.(tar\.(xz|zst|gz)|tgz|tbz2)' \
+            | head -n 1)
+
+          echo "Resolved toolchain URL: $TOOLCHAIN_URL"
+          if [ -z "$TOOLCHAIN_URL" ]; then
+            echo "Could not resolve Linux toolchain URL automatically."
+            exit 1
+          fi
+
+          curl -fL "$TOOLCHAIN_URL" -o /tmp/toolchain.pkg
           mkdir -p /tmp/tc_extract
           case "$TOOLCHAIN_URL" in
             *.tar.zst) tar --zstd -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
             *.tar.xz)  tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
+            *.tar.bz2) tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
             *)         tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
           esac
+
           if [ -d "/tmp/tc_extract/theos/toolchain" ]; then
             cp -r /tmp/tc_extract/theos/toolchain/* $HOME/theos/toolchain/
+          elif [ -d "/tmp/tc_extract/toolchain" ]; then
+            cp -r /tmp/tc_extract/toolchain/* $HOME/theos/toolchain/
           else
             cp -r /tmp/tc_extract/* $HOME/theos/toolchain/
           fi
