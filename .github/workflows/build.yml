@@ -23,6 +23,11 @@ jobs:
           mkdir -p $HOME/theos/sdks
           git clone --depth 1 https://github.com/theos/sdks.git /tmp/theos-sdks
           cp -r /tmp/theos-sdks/*.sdk $HOME/theos/sdks/
+          ls -la $HOME/theos/sdks
+          if [ ! -e "$HOME/theos/sdks/iPhoneOS12.2.sdk" ]; then
+            FIRST_SDK=$(ls -d $HOME/theos/sdks/*.sdk | head -n 1)
+            [ -n "$FIRST_SDK" ] && ln -s "$FIRST_SDK" "$HOME/theos/sdks/iPhoneOS12.2.sdk"
+          fi
 
       - name: Build package
         run: |
