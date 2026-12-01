@@ -1,0 +1,9 @@
+Package: com.lion19gs.liquidglass26.prefs
+Name: LiquidGlass26 Preferences
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Settings bundle for LiquidGlass26
+Maintainer: lion19gs-glitch
+Author: lion19gs-glitch
+Section: Addons
+Depends: preferenceloader
