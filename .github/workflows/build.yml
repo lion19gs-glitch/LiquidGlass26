@@ -14,12 +14,15 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang lld make dpkg git perl
+          sudo apt-get install -y build-essential clang lld make dpkg git perl curl tar xz-utils
 
-      - name: Clone Theos
+      - name: Setup Theos and iOS SDK
         run: |
           git clone --recursive https://github.com/theos/theos.git $HOME/theos
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          mkdir -p $HOME/theos/sdks
+          git clone --depth 1 https://github.com/theos/sdks.git /tmp/theos-sdks
+          cp -r /tmp/theos-sdks/*.sdk $HOME/theos/sdks/
 
       - name: Build package
         run: |
