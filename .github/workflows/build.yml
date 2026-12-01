@@ -22,9 +22,41 @@ jobs:
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
           mkdir -p $HOME/theos/sdks $HOME/theos/toolchain/linux/iphone/bin
 
-          if command -v ld.lld >/dev/null 2>&1; then
-            sudo ln -sf "$(command -v ld.lld)" /usr/bin/ld
-            ln -sf "$(command -v ld.lld)" "$HOME/theos/toolchain/linux/iphone/bin/ld"
+          # Try fetching known Linux iOS toolchain releases (sbingner / theos)
+          for url in \
+            "https://github.com/sbingner/llvm-project/releases/latest" \
+            "https://github.com/theos/toolchain/releases"
+          do
+            FOUND_URL=$(curl -sL "$url" \
+              | grep -oE 'https://[^"'\'' >]+(linux|x86_64|ubuntu)[^"'\'' >]*\.(tar\.(xz|zst|gz)|tgz|tbz2)' \
+              | head -n 1)
+            if [ -n "$FOUND_URL" ]; then
+              echo "Downloading toolchain: $FOUND_URL"
+              if curl -fL "$FOUND_URL" -o /tmp/toolchain.pkg; then
+                mkdir -p /tmp/tc_extract
+                case "$FOUND_URL" in
+                  *.tar.zst) tar --zstd -xf /tmp/toolchain.pkg -C /tmp/tc_extract || true ;;
+                  *.tar.xz)  tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract || true ;;
+                  *.tar.gz|*.tgz) tar -xzf /tmp/toolchain.pkg -C /tmp/tc_extract || true ;;
+                  *)         tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract || true ;;
+                esac
+                if [ -d "/tmp/tc_extract/theos/toolchain" ]; then
+                  cp -rn /tmp/tc_extract/theos/toolchain/* $HOME/theos/toolchain/ || true
+                elif [ -d "/tmp/tc_extract/toolchain" ]; then
+                  cp -rn /tmp/tc_extract/toolchain/* $HOME/theos/toolchain/ || true
+                else
+                  cp -rn /tmp/tc_extract/* $HOME/theos/toolchain/ || true
+                fi
+                break
+              fi
+            fi
+          done
+
+          # Link ld64.lld if present on system
+          LD64_PATH=$(command -v ld64.lld || find /usr -name "ld64.lld" 2>/dev/null | head -n 1)
+          if [ -n "$LD64_PATH" ]; then
+            echo "Linking ld64.lld from $LD64_PATH"
+            ln -sf "$LD64_PATH" "$HOME/theos/toolchain/linux/iphone/bin/ld"
           fi
 
           if command -v clang >/dev/null 2>&1; then
