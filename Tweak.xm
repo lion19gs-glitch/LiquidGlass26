@@ -148,6 +148,6 @@ static void removeLiquidGlassFromView(UIView *target) {
         LGPrefsChanged,
         (__bridge CFStringRef)kLGNotifyName,
         NULL,
-        CFNotificationSuspensionStrategyCoalesce
+        CFNotificationSuspensionBehaviorCoalesce
     );
 }
