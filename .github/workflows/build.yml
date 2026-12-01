@@ -7,60 +7,16 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Install build tools and Theos
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential clang lld make dpkg git perl curl tar xz-utils zstd unzip
-
-      - name: Setup Theos, Toolchain and iOS SDK
-        run: |
+          brew install ldid dpkg
           git clone --recursive https://github.com/theos/theos.git $HOME/theos
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
-          mkdir -p $HOME/theos/sdks $HOME/theos/toolchain/linux/iphone/bin
-
-          cat << 'EOF' > /tmp/ld-wrapper.sh
-          #!/usr/bin/env bash
-          ARGS=()
-          SKIP_NEXT=0
-          for arg in "$@"; do
-            if [ "$SKIP_NEXT" -eq 1 ]; then
-              SKIP_NEXT=0
-              continue
-            fi
-            if [ "$arg" = "-m" ]; then
-              SKIP_NEXT=1
-              continue
-            fi
-            case "$arg" in
-              -m*) continue ;;
-              -dylib|-arch|-dylib_install_name|-iphoneos_version_min|-syslibroot|-framework|-ObjC) continue ;;
-            esac
-            ARGS+=("$arg")
-          done
-          if command -v ld.lld >/dev/null 2>&1; then
-            exec ld.lld "${ARGS[@]}"
-          else
-            exec /usr/bin/x86_64-linux-gnu-ld.bfd "${ARGS[@]}"
-          fi
-          EOF
-          chmod +x /tmp/ld-wrapper.sh
-          sudo cp /tmp/ld-wrapper.sh /usr/local/bin/ld
-          sudo ln -sf /usr/local/bin/ld /usr/bin/x86_64-linux-gnu-ld.bfd
-          cp /tmp/ld-wrapper.sh "$HOME/theos/toolchain/linux/iphone/bin/ld"
-
-          if command -v clang >/dev/null 2>&1; then
-            for tool in clang clang++ lld; do
-              TARGET_BIN="$HOME/theos/toolchain/linux/iphone/bin/$tool"
-              if [ ! -e "$TARGET_BIN" ] && command -v "$tool" >/dev/null 2>&1; then
-                ln -s "$(command -v "$tool")" "$TARGET_BIN"
-              fi
-            done
-          fi
-
+          mkdir -p $HOME/theos/sdks
           git clone --depth 1 https://github.com/theos/sdks.git /tmp/theos-sdks
           cp -r /tmp/theos-sdks/*.sdk $HOME/theos/sdks/
           if [ ! -e "$HOME/theos/sdks/iPhoneOS12.2.sdk" ]; then
