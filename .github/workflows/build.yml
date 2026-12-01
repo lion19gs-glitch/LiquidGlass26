@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install build tools and Theos
+      - name: Install tools and Theos
         run: |
           brew install ldid dpkg
           git clone --recursive https://github.com/theos/theos.git $HOME/theos
@@ -26,10 +26,7 @@ jobs:
 
       - name: Build package
         run: |
-          make package FINALPACKAGE=1 \
-            TARGET=iphone:clang:12.2:12.0 \
-            ADDITIONAL_CFLAGS="-fno-modules -Wno-deprecated-module-dot-map" \
-            ADDITIONAL_OBJCFLAGS="-fno-modules -Wno-deprecated-module-dot-map"
+          make package FINALPACKAGE=1 TARGET=iphone:clang:12.2:12.0
 
       - name: Upload DEB artifact
         uses: actions/upload-artifact@v4
