@@ -14,7 +14,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang lld make dpkg git perl curl tar xz-utils zstd jq
+          sudo apt-get install -y build-essential clang lld make dpkg git perl curl tar xz-utils zstd
 
       - name: Setup Theos, Toolchain and iOS SDK
         run: |
@@ -22,15 +22,20 @@ jobs:
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
           mkdir -p $HOME/theos/sdks $HOME/theos/toolchain
 
-          TOOLCHAIN_URL=$(curl -sL https://api.github.com/repos/theos/toolchain/releases \
-            | jq -r '.[].assets[].browser_download_url' \
-            | grep -iE 'linux|x86_64' \
-            | grep -iE '\.(tar\.(xz|zst|gz)|tgz|tbz2)' \
+          TOOLCHAIN_URL=$(curl -sL https://github.com/theos/toolchain/releases \
+            | grep -oE 'https://[^"'\'' >]+(linux|x86_64)[^"'\'' >]*\.(tar\.(xz|zst|gz)|tgz|tbz2)' \
             | head -n 1)
+
+          if [ -z "$TOOLCHAIN_URL" ]; then
+            TOOLCHAIN_URL=$(curl -sL https://github.com/theos/toolchain/tags \
+              | grep -oE '/theos/toolchain/archive/refs/tags/[^"'\'' >]+\.(tar\.gz|zip)' \
+              | head -n 1 \
+              | sed 's|^|https://github.com|')
+          fi
 
           echo "Resolved toolchain URL: $TOOLCHAIN_URL"
           if [ -z "$TOOLCHAIN_URL" ]; then
-            echo "Could not resolve Linux toolchain URL automatically."
+            echo "Could not resolve toolchain URL automatically."
             exit 1
           fi
 
@@ -39,7 +44,8 @@ jobs:
           case "$TOOLCHAIN_URL" in
             *.tar.zst) tar --zstd -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
             *.tar.xz)  tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
-            *.tar.bz2) tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
+            *.tar.gz|*.tgz) tar -xzf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
+            *.zip)     unzip -q /tmp/toolchain.pkg -d /tmp/tc_extract ;;
             *)         tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
           esac
 
