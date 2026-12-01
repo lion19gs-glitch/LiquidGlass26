@@ -22,41 +22,13 @@ jobs:
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
           mkdir -p $HOME/theos/sdks $HOME/theos/toolchain/linux/iphone/bin
 
-          TOOLCHAIN_URL=$(curl -sL https://github.com/theos/toolchain/releases/expanded_assets/v0.6 \
-            | grep -oE 'https://[^"'\'' >]+(linux|x86_64)[^"'\'' >]*\.(tar\.(xz|zst|gz)|tgz|tbz2)' \
-            | head -n 1)
-
-          if [ -z "$TOOLCHAIN_URL" ]; then
-            TOOLCHAIN_URL=$(curl -sL https://github.com/theos/toolchain/releases \
-              | grep -oE 'https://[^"'\'' >]+\.(tar\.(xz|zst|gz)|tgz|tbz2|zip)' \
-              | grep -ivE 'macos|darwin|windows|mingw' \
-              | head -n 1)
+          if command -v ld.lld >/dev/null 2>&1; then
+            sudo ln -sf "$(command -v ld.lld)" /usr/bin/ld
+            ln -sf "$(command -v ld.lld)" "$HOME/theos/toolchain/linux/iphone/bin/ld"
           fi
 
-          if [ -n "$TOOLCHAIN_URL" ]; then
-            echo "Downloading toolchain from: $TOOLCHAIN_URL"
-            curl -fL "$TOOLCHAIN_URL" -o /tmp/toolchain.pkg
-            mkdir -p /tmp/tc_extract
-            case "$TOOLCHAIN_URL" in
-              *.tar.zst) tar --zstd -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
-              *.tar.xz)  tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
-              *.tar.gz|*.tgz) tar -xzf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
-              *.zip)     unzip -q /tmp/toolchain.pkg -d /tmp/tc_extract ;;
-              *)         tar -xf /tmp/toolchain.pkg -C /tmp/tc_extract ;;
-            esac
-
-            if [ -d "/tmp/tc_extract/theos/toolchain" ]; then
-              cp -r /tmp/tc_extract/theos/toolchain/* $HOME/theos/toolchain/
-            elif [ -d "/tmp/tc_extract/toolchain" ]; then
-              cp -r /tmp/tc_extract/toolchain/* $HOME/theos/toolchain/
-            else
-              cp -r /tmp/tc_extract/* $HOME/theos/toolchain/
-            fi
-          fi
-
-          if [ ! -e "$HOME/theos/toolchain/linux/iphone/bin/clang" ] && command -v clang >/dev/null 2>&1; then
-            echo "Using system clang fallback wrapper for Linux toolchain path"
-            for tool in clang clang++ ld lld; do
+          if command -v clang >/dev/null 2>&1; then
+            for tool in clang clang++ lld; do
               TARGET_BIN="$HOME/theos/toolchain/linux/iphone/bin/$tool"
               if [ ! -e "$TARGET_BIN" ] && command -v "$tool" >/dev/null 2>&1; then
                 ln -s "$(command -v "$tool")" "$TARGET_BIN"
